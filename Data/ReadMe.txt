@@ -1,0 +1,3 @@
+The name of my data set is Shark Attacks.The Global Shark Attacks Dataset provides a comprehensive record of human-shark interactions worldwide. It includes detailed information such as the date, location, type of attack, activity of the person, shark species involved, and fatality status. This dataset is valuable for researchers, marine biologists, conservationists, and enthusiasts interested in studying shark behavior, understanding attack patterns, and promoting ocean safety.This dataset serves as a crucial resource for analyzing shark attack trends, improving public awareness, and supporting marine conservation efforts. In my dataset, there are 6,890 entries. 
+
+https://www.kaggle.com/datasets/gauravkumar2525/shark-attacks/data 

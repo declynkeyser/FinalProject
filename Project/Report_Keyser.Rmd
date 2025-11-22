@@ -1,0 +1,340 @@
+---
+title: "Deliverable 5: Final Draft"
+subtitle: "Declyn Keyser"
+output: 
+  html_document:
+    theme: 
+      version: 4
+      bg: "#E6F0FF"       
+      fg: "#3E505B"       
+      primary: "#007BA7"  
+      secondary: "#A67B5B" 
+      base_font: 
+        google: "Open Sans"
+      heading_font: 
+        google: "Pacifico"
+---
+
+<br>
+
+#### My Libraries~
+```{r my_libraries, message=FALSE, warning=FALSE}
+# my libraries
+library(tidyverse)
+library(stringr)
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+library(ggridges)
+library(htmltools)
+library(bslib)
+library(plotly)
+library(ggrepel)
+# for aesthetics 
+library(showtext)
+library(DT)
+font_add_google("Open Sans", "Open Sans")
+font_add_google("Pacifico", "Pacifico")
+showtext_auto()
+# my data
+Shark_Attacks<-read.csv("Actual_Data.csv")
+```
+
+```{r cleaning_data, echo=FALSE, message=FALSE, warning=FALSE}
+#cleaning my data- 
+Shark_Attacks_Clean <- Shark_Attacks %>% 
+  select(date, type, country, activity, sex, fatal_y_n) %>% 
+#cleaning year
+  mutate(date = mdy(Shark_Attacks$date)) %>% 
+#clraning sex and fatalities
+  mutate(sex = toupper(sex),
+         fatal_y_n = toupper(fatal_y_n)) %>%
+  filter(sex %in% c("M", "F"),
+         fatal_y_n %in% c("Y", "N"),
+         !is.na(date), 
+         !is.na(sex), 
+         !is.na(fatal_y_n)) %>% 
+#cleaning types
+#unique(Shark_Attacks_Clean$type)
+  mutate(type = str_to_title(str_trim(type)),
+         type = case_when(
+           type == "Unprovoked" ~ "Unprovoked",
+           type == "Provoked" ~ "Provoked",
+           type %in% c("Boat", "Watercraft") ~ "Boat",
+           type == "Sea Disaster" ~ "Sea Disaster",
+           type %in% c("Invalid", "Questionable", "Unverified", "Under Investigation", "Unconfirmed", "?", "") ~ "Invalid")) %>%  
+#cleaning activities
+#unique(Shark_Attacks_Clean$activity)
+  mutate(
+    activity = str_to_title(str_trim(activity)),
+    activity = case_when(
+      str_detect(activity, "Swim") ~ "Swimming",
+      str_detect(activity, "Surf|Bodyboarding|Boogie") ~ "Surfing",
+      str_detect(activity, "Fish|Spearfish|Angling") ~ "Fishing",
+      str_detect(activity, "Diving|Dive|Scuba|Snorkel|Free Dive") ~ "Diving",
+      str_detect(activity, "Bath") ~ "Washing",
+      str_detect(activity, "Kayak|Canoe|Paddle|Boat|Row|Yacht") ~ "Boating",
+      str_detect(activity, "Rescue|Saving") ~ "Rescuing",
+      str_detect(activity, "Standing|Wading") ~ "Wading",
+      str_detect(activity, "Fell|Falling") ~ "Fell",
+      is.na(activity) | activity == "" ~ "Unknown",
+      TRUE ~ "Unknown")) %>% 
+#cleaning countries
+#unique(Shark_Attacks_Clean$country)
+  mutate(country = str_to_title(str_trim(country)),
+    country = case_when(
+      country %in% c("United States", "Usa", "United States Of America") ~ "USA",
+      country %in% c("United Kingdom", "England", "Uk", "British Isles") ~ "UK",
+      country %in% c("South Africa", "S. Africa") ~ "South Africa",
+      country %in% c("Australia", "Aus") ~ "Australia",
+      country %in% c("New Zealand") ~ "New Zealand",
+      country %in% c("Fiji", "Fiji") ~ "Fiji",
+      country %in% c("Mexico", "MeXICO") ~ "Mexico",
+      country %in% c("Maldives", "Maldives Islands") ~ "Maldives",
+      country %in% c("United Arab Emirates", "United Arab Emirates (Uae)") ~ "UAE",
+      country %in% c("St. Martin", "St Martin", "St. Maartin") ~ "St. Martin",
+      country %in% c("Reunion", "Reunion Island") ~ "Reunion",
+      country %in% c("Columbia", "Colombia") ~ "Colombia",
+      country %in% c("Brazil") ~ "Brazil",
+      country %in% c("Egypt / Israel") ~ "Egypt/Israel",
+      country %in% c("South China Sea", "North Pacific Ocean", "Atlantic Ocean", "South Pacific Ocean",
+                    "Pacific Ocean", "Indian Ocean", "North Atlantic Ocean", "South Atlantic Ocean",
+                    "Red Sea / Indian Ocean", "Mid-Pacifc Ocean", "Southwest Pacific Ocean", "Northern Arabian Sea", 
+                    "Mid Atlantic Ocean", "Bay Of Bengal", "Caribbean Sea", "Central Pacific") ~ "Ocean",
+      country == "" | country == "?" | is.na(country) ~ "Unknown",
+      TRUE ~ country
+    )) %>% 
+#arranging
+  arrange(date)
+```
+
+<br>
+
+#### Summary~
+This project looks at global shark attack data to find patterns between deadly attacks, who gets attacked, and what people were doing when it happened. After cleaning and organizing 5,085 records, a few clear trends appeared. Shark attacks have gone up since the 2000s, probably because of better record-keeping and more people doing water activities. Most victims are males, in both total and fatal attacks. The most common activities during attacks are surfing, swimming, and fishing. Lastly, the United States, Australia, and South Africa have the highest numbers of shark attacks. Overall, this project helps show where shark attacks are most likely to happen and what factors might make attacks more imminent.
+
+<br>
+
+#### Purpose~
+  The goal of this project is to see where the most fatal shark attacks occur, as well as find any other correlation between attacks. The questions that are being answered are what areas have the most fatal shark attacks, weather there are more fatal attacks towards males or females, what types of activities cause fatalities more often, if the type of attack has any correlation with the fatality rate, and if there is any correlation between shark attacks throughout the years they have been recorded. 
+
+<br>
+
+#### Data~
+
+##### a. Description- 
+
+###### i. Before Cleaning:
+
+Variable    | Description                                                                 | Type
+------------|-----------------------------------------------------------------------------|-------------
+`date`      | The date the attack occurred.                                               | Categorical
+`year`      | The year the attack occurred.                                               | Numerical
+`type`      | If the attack was provoked, unprovoked, or invalid.                         | Categorical
+`country`   | The country the attack took place in.                                       | Categorical
+`area`      | The area in the previously stated country.                                  | Categorical
+`location`  | The specific town or beach in the area.                                     | Categorical
+`activity`  | The activity that the person was taking part in while the attack occurred.  | Categorical
+`name`      | The name of the person attacked.                                            | Categorical
+`sex`       | If the person was male or female.                                           | Categorical
+`age`       | The age of the person that was attacked.                                    | Categorical
+`fatal_y_n` | If the attack was fatal.                                                    | Categorical
+`time`      | The time of the attack.                                                     | Categorical
+`species`   | The species that was accredited with the attack.                            | Categorical
+
+<br>
+
+###### ii. After Cleaning:
+
+Variable    | Description                                                                 | Type
+------------|-----------------------------------------------------------------------------|-------------
+`date`      | The date the attack occurred.                                               | Datetime
+`type`      | If the attack was provoked, unprovoked, or invalid.                         | Categorical
+`country`   | The country the attack took place in.                                       | Categorical
+`activity`  | The activity that the person was taking part in while the attack occurred.  | Categorical
+`sex`       | If the person was male or female.                                           | Categorical
+`fatal_y_n` | If the attack was fatal.                                                    | Categorical
+
+<br>
+
+##### b. Extra Variables- 
+
+  For the NA values, mutate was used to the data to not include them. Since mostly all of the information was needed and no educated guesses could be made for the variables, that was the best decision. Without the NA values, there was still 5085 observations, and that is enough to analyze. 
+  
+  <br>
+  
+##### c. Methodology- 
+
+  The original data set started with 13 variables and 6890 observations. However, many of the columns had missing values and inconsistencies. For example, the sex and fatalities columns had uppercase and lowercase values, the type, activities, and country contained a lot of variations, so the like values had to be combined to be more consistent. Lastly, the date column was in character format, so it had to be changed to date format. The the values location, area, age, time, and species were deleted because they were too inconsistent and had too many different values. The name values were also deleted because names would be useful to analyze. To explore the data, bar charts, comparative boxplots, and pie charts can be used to show correlations or connections.
+
+<br>
+
+#### Exploratory Data Analysis~
+
+##### a. 
+
+```{r summary_statistics_histogram, echo=FALSE}
+ggplot(Shark_Attacks_Clean, aes(x = date)) +
+  geom_histogram(binwidth = 365, fill = "#A7C7E7", color = "#007BA7") +
+  labs(title = "Shark Attacks Over Time",
+       x = "Year", 
+       y = "Number of Attacks") +
+  theme_minimal(base_family = "Open Sans") +
+  theme(plot.background = element_rect(fill = "#E6F0FF", color = NA),
+        panel.background = element_rect(fill = "#FFF8E1", color = NA),
+        text = element_text(color = "#3E505B"),
+        plot.title = element_text(family = "Pacifico", color = "#007BA7", size = 40), 
+        axis.title = element_text(size=30), 
+        axis.text = element_text(size=30))
+```
+
+
+This histogram shows that there weren't as many attacks recorded before the 2000's as there were during the 2000's. This may be due to the fact that they didn't record as many before then. However, there was a spike during the 1960's. This may be due to the fact that surfing and spearfishing were becoming more popular around that time. This spike was a result of opportunities for sharks and humans to interact, rather than an increase in shark aggression. 
+
+<br>
+
+##### b. Frequency table- 
+```{r summary_statistics_bar, echo=FALSE, message=FALSE, warning=FALSE}
+Shark_Attacks_Clean %>% 
+  filter(fatal_y_n == "Y") %>% 
+  ggplot(aes(sex)) +
+  geom_bar(fill = "#A7C7E7", color = "#007BA7") +
+  labs(title = "Fatal Shark Attacks by Sex", 
+       x = "Sex", 
+       y = "Fatal Attacks") +
+  theme_minimal(base_family = "Open Sans") +
+  theme(plot.background = element_rect(fill = "#E6F0FF", color = NA),
+        panel.background = element_rect(fill = "#FFF8E1", color = NA),
+        text = element_text(color = "#3E505B"),
+        plot.title = element_text(family = "Pacifico", color = "#007BA7", size = 40), 
+        axis.title = element_text(size=30), 
+        axis.text = element_text(size=30))
+```
+
+
+  In this bar graph, we can see that there is a higher count of fatalities for male attacks. Out of the 973 fatal attacks, 874 of them were on males, and 99 were on females. There could be many reasons for this result, but the main reason for this is that there were less recorded attacks for women because they didn't report them. Another reason could be that in the earlier collection of the data, women weren't usually surfing or fishing, which are two main reasons for the attacks. 
+
+<br>
+
+##### c. Comparative Box Plots- 
+
+```{r summary_statistics_box_activity, echo=FALSE}
+ggplot(data = Shark_Attacks_Clean) +
+  geom_boxplot(mapping = aes(x = fatal_y_n, y = date, color = sex), alpha = 0.25) +
+  labs(title = "Correlation Between Sex, Date, and Activity", 
+       x = "Fatal Attacks", 
+       y = "Year") +
+  scale_color_manual(values = c("M" = "#007BA7", "F" = "#A67B5B")) +  
+  facet_wrap(~activity) +
+  theme_minimal(base_family = "Open Sans") +
+  theme(plot.background = element_rect(fill = "#E6F0FF", color = NA),
+        panel.background = element_rect(fill = "#FFF8E1", color = NA),
+        text = element_text(color = "#3E505B"),
+        plot.title = element_text(family = "Pacifico", color = "#007BA7", size = 40), 
+        axis.title = element_text(size=30), 
+        axis.text = element_text(size=30))
+```
+
+
+In this comparative box plot, we see that in all of the comparisons, there are many different outliars. In general, the male quartiles are larger than the female quartiles, but that is to be expected because there are more male than female attacks recorded. Over all, we can see from this that fishing, wading, and diving have been the biggest causes of attacks. Washing was one of the biggest factors in attacks during the 1900s, as well as rescuing. 
+
+<br>
+
+```{r summary_statistics_box_type, echo=FALSE}
+ggplot(data = Shark_Attacks_Clean) +
+  geom_boxplot(mapping = aes(x = fatal_y_n, y = date, color = sex), alpha = 0.25) +
+  labs(title = "Correlation Between Sex, Date, and Type", 
+       x = "Fatal Attacks", 
+       y = "Year") +
+  scale_color_manual(values = c("M" = "#007BA7", "F" = "#A67B5B")) +  
+  facet_wrap(~type) +
+  theme_minimal(base_family = "Open Sans") +
+  theme(plot.background = element_rect(fill = "#E6F0FF", color = NA),
+        panel.background = element_rect(fill = "#FFF8E1", color = NA),
+        text = element_text(color = "#3E505B"),
+        plot.title = element_text(family = "Pacifico", color = "#007BA7", size = 40), 
+        axis.title = element_text(size=30), 
+        axis.text = element_text(size=30))
+```
+
+
+Like the previous comparative box plot, we again see that in all of the comparisons, there are many different outliars. In general, the male quartiles are typically larger than the female quartiles, however in sea disaster, we see the females variation is larger than the males. Over all, we can see from this that the biggest causes of fatal attacks for males throughout have been provoked accidents and boat incidents, where the females have no reported fatal attacks from these. This may be because males typically try to "show off," and be brave in the face of sharks, while females tend to take more caution. Unprovoked attacks have a steady fatality rate through the whole graph, and this could be caused by the animals mistaking humans for food, or the animals taking exploratory bites that happen to be too much for human bodies.
+
+<br>
+
+##### d. Pie chart- 
+
+```{r summary_statistics_pie, echo=FALSE}
+top_10 <- Shark_Attacks_Clean %>%
+  count(country, sort = TRUE) %>%
+  top_n(10, n)
+my_colors <- c("#007BA7","#A67B5B","#E6B400","#70A288","#D1495B","#8E7DBE","#9C661F","#4B8BBE","#F6AA1C","#A23E48","#6a0572")
+ggplot(top_10, aes(x = "", y = n, fill = country)) +
+  geom_bar(stat = "identity", width = 1, color = "#FFF8E1") +
+  coord_polar(theta = "y") +
+  scale_fill_manual(values = my_colors) +
+  labs(title = "Top 10 Countries with the Most Shark Attacks", fill = "Country") +
+  theme_void(base_family = "Open Sans") +
+  theme(plot.background = element_rect(fill = "#E6F0FF", color = NA),
+        panel.background = element_rect(fill = "#FFF8E1", color = NA),
+        text = element_text(color = "#3E505B"), 
+        plot.title = element_text(family = "Pacifico", color = "#007BA7", size = 40))
+```
+
+
+In this pie chart, we can see the top 10 countries where the most fatal attacks occur. We see that the United States has the most fatal attacks, while Australia and South Africa are next, and the rest have a lot less. There were many other areas where attacks occurred, however they had a very small amount of attacks, so it was concluded that it would be best to just include the top 10 areas. 
+
+ <br>
+ 
+#### Results~ 
+
+##### a. Analysis method-
+
+The analysis method that was used was creating data visualizations to see patterns in shark attacks. To clean the data, dplyr, stringr, and lubridate were used. After the data was cleaned, frequency tables, histograms, comparative box plots, and pie charts were used that were made with ggplot2. 
+
+<br>
+
+##### b. Reasoning behind methods of choice-
+
+These methods were used because the frequency table showed the amount of fatalities with these recorded attacks, and the histogram did a good job on showing the distribution of shark attacks over time. The comparative box plots were a good way to look at multiple parts of the data at once, and the pie chart easily showed the portions of attacks that occurred in each area. 
+
+<br>
+
+##### c. Explanation of your overall findings-
+
+After exploring this data, it was found that most shark attacks recorded occurred after the 2000s. However, this was not a spike in shark aggression, it was just not as many attacks were recorded before then. More fatal attacks also happen to males as compared to females. Unprovoked attacks are the leading cause, followed by incidents involving boats, as well as activities such as surfing, fishing, and diving. Lastly, it was found that the United States experienced the greatest amount of fatal attacks, followed by Australia and South Africa. 
+
+<br>
+
+
+#### Conclusions~
+
+This project shows how different human behaviors and locations influence the likelihood of shark attacks. The data suggests that most fatal encounters happen during unprovoked situations involving males engaged in recreational water activities. The U.S., Australia, and South Africa show the highest numbers due to high beach activity and shark populations. Some limitations of this data could be that it relies on only reported cases. This could mean that the earlier years are possibly underrepresented in total attacks. Another limitation could be how many NA values the data started off with, and the "Unknown"and "Invalid" variables in the type and activity columns. If the time column wasn't completely empty, that would be another good thing to analyze. For future work, using the environmental data could be interesting to analyze. Predictive modeling could also be used to see when attacks are likely to occur. 
+
+<br>
+
+#### References~ 
+
+[Midway, Stephen R., et al. "Trends in global shark attacks." PLoS ONE, vol. 14, no. 2, 27 Feb. 2019, p. e0211049. Gale Academic OneFile, dx.doi.org/10.1371/journal.pone.0211049. Accessed 2 Nov. 2025.](https://go.gale.com/ps/i.do?p=AONE&u=fpolyu&id=GALE%7CA576144363&v=2.1&it=r&aty=shibboleth)
+
+<br>
+
+[Freeman, Michael, and Joel Ross. “PEARSONCMG.” Programming Skills for Data Science, 2019, ptgmedia.pearsoncmg.com/images/9780135133101/samplepages/9780135133101_sample.pdf. Accessed 2 Nov. 2025.](https://ptgmedia.pearsoncmg.com/images/9780135133101/samplepages/9780135133101_sample.pdf)
+
+<br>
+
+[Yihui Xie, J. J. Allaire. “R Markdown: The Definitive Guide.” 3.1 HTML Document, 30 Dec. 2023, bookdown.org/yihui/rmarkdown/html-document.html. Accessed 2 Nov. 2025.](https://bookdown.org/yihui/rmarkdown/html-document.html)
+
+<br>
+
+[Hadley Wickham, Mine Çetinkaya-Rundel. “5  Data Tidying.” 5  Data Tidying – R for Data Science (2e), r4ds.hadley.nz/data-tidy.html. Accessed 2 Nov. 2025.](https://r4ds.hadley.nz/data-tidy.html)
+
+<br>
+
+<br>
+
+<br>
+
+
+
+
